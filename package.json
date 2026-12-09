@@ -2,27 +2,81 @@
   "name": "oaix",
   "version": "0.1.0",
   "description": "OAiX - 可对话、可操作本机的桌面 AI 工作台",
-  "private": true,
-  "type": "module",
-  "scripts": {
-    "dev:ui": "vite",
-    "build:ui": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+  "directories": {
+    "doc": "docs"
   },
-  "dependencies": {
-    "@auipage/react": "^0.1.0",
-    "lucide-react": "^1.77.0",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "zustand": "^5.0.14"
+  "scripts": {
+    "dev": "concurrently -k -n server,ui \"npm run dev:server\" \"npm run dev:ui\"",
+    "dev:server": "tsx watch server/src/index.ts",
+    "dev:ui": "vite",
+    "dev:desktop": "tauri dev",
+    "app:dev": "tauri dev",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.server.json",
+    "build:server": "tsc -p tsconfig.server.json",
+    "build:ui": "tsc --noEmit && vite build",
+    "build": "npm run build:server && npm run build:ui",
+    "clean:dmg": "node scripts/clean-dmg-mounts.mjs",
+    "fetch:media": "node scripts/fetch-media.mjs",
+    "prepare:runtime": "node scripts/prepare-runtime.mjs",
+    "stage:runtime": "node scripts/stage-runtime.mjs",
+    "build:app": "npm run build && npm run fetch:media && npm run prepare:runtime && npm run stage:runtime",
+    "build:desktop": "tauri build",
+    "app:build": "npm run clean:dmg && tauri build",
+    "preview": "vite preview",
+    "tauri": "tauri",
+    "prune:runtime": "node scripts/prune-runtime.mjs"
   },
   "devDependencies": {
+    "@tauri-apps/cli": "^2.12.6",
+    "@types/node": "^22.20.5",
+    "@types/pdf-parse": "^1.1.5",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",
+    "concurrently": "^9.2.1",
     "typescript": "~5.5.4",
     "vite": "^5.4.11"
   },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aihatch/OAiX.git"
+  },
+  "keywords": [
+    "@auipage/react",
+    "chat",
+    "agent"
+  ],
   "author": "zxl20070701",
-  "license": "MIT"
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/aihatch/OAiX/issues"
+  },
+  "homepage": "https://github.com/aihatch/OAiX#readme",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@auipage/react": "^0.1.0",
+    "@hono/node-server": "^1.19.19",
+    "@langchain/core": "^1.4.2",
+    "@langchain/langgraph": "^1.7.5",
+    "@langchain/langgraph-checkpoint-sqlite": "^1.1.1",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@tauri-apps/api": "^2.12.5",
+    "@tauri-apps/plugin-dialog": "^2.8.4",
+    "docx": "^9.16.0",
+    "dotenv": "^17.4.2",
+    "exceljs": "^4.4.0",
+    "hono": "^4.13.19",
+    "lucide-react": "^1.77.0",
+    "pdf-lib": "^1.17.1",
+    "pdf-parse": "^1.1.1",
+    "pdfjs-dist": "^6.5.438",
+    "pptxgenjs": "^4.0.1",
+    "qrcode": "^1.5.4",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "tsx": "^4.23.15",
+    "zustand": "^5.0.14"
+  }
 }

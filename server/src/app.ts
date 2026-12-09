@@ -13,6 +13,7 @@ import { systemRoute } from "./routes/system";
 import { automationsRoute } from "./routes/automations";
 import { attachmentsRoute } from "./routes/attachments";
 import { speechRoute } from "./routes/speech";
+import { toolsRoute } from "./routes/media";
 
 /**
  * 应用装配：只负责路由与横切中间件，不负责监听端口。
@@ -59,3 +60,4 @@ app.route("/", systemRoute);
 app.route("/", automationsRoute);
 app.route("/", attachmentsRoute);
 app.route("/", speechRoute);
+app.route("/", toolsRoute);

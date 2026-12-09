@@ -1,8 +1,8 @@
 import { Annotation, END, START, StateGraph, interrupt } from "@langchain/langgraph";
 import { SqliteSaver } from "@langchain/langgraph-checkpoint-sqlite";
 import { mkdirSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { dirname, join, resolve } from "node:path";
+import { dataDir } from "../config/paths";
 import type { ProviderConfig } from "../persistence/providerStore";
 import {
   applyPermissionGrant,
@@ -115,9 +115,7 @@ function toolResultFallback(content: string, toolName = ""): string {
 
 function createCheckpointer() {
   const override = process.env.OAiX_CHECKPOINT_DB?.trim();
-  const dbPath = override
-    ? resolve(override)
-    : fileURLToPath(new URL("../../data/agent-checkpoints.sqlite", import.meta.url));
+  const dbPath = override ? resolve(override) : join(dataDir(), "agent-checkpoints.sqlite");
   mkdirSync(dirname(dbPath), { recursive: true });
   return SqliteSaver.fromConnString(dbPath);
 }

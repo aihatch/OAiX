@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { dataDir } from "../config/paths";
 
 /**
  * MCP server 配置持久化（阶段 6）。
@@ -29,8 +29,7 @@ export interface McpServerConfig {
   error?: string;
 }
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const MCP_FILE = join(__dirname, "..", "..", "data", "mcp.json");
+const MCP_FILE = join(dataDir(), "mcp.json");
 
 interface McpFile {
   servers: McpServerConfig[];

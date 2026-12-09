@@ -8,5 +8,6 @@ dist
 data/
 src-tauri/target/
 src-tauri/gen/schemas/
+# 本地引擎产物，由 scripts/stage-runtime.mjs 整体重建（含 node / ffmpeg / 生产依赖）
+src-tauri/resources/runtime/
 
-vendor/media/

@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { dataDir } from "../config/paths";
 
 /**
  * 会话与历史消息持久化（阶段 4：JSON 文件先行）。
@@ -25,8 +25,7 @@ interface ThreadStoreFile {
   history: Record<string, HistoryGroup[]>;
 }
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const STORE_FILE = join(__dirname, "..", "..", "data", "threads.json");
+const STORE_FILE = join(dataDir(), "threads.json");
 
 function fallbackUpdatedAt(threadId: string): string {
   const match = /^t-(\d{10,})$/.exec(threadId);

@@ -10,6 +10,10 @@ export interface BuiltinSkillDef {
   description: string;
   instructions: string;
   source: "builtin";
+  /** 是否默认启用；音视频类技能依赖 ffmpeg，默认关闭，由技能中心按需开启 */
+  defaultEnabled?: boolean;
+  /** 运行依赖；目前只有 ffmpeg（视频/音频/录音转写） */
+  requires?: Array<"ffmpeg">;
 }
 
 export const BUILTIN_SKILLS: BuiltinSkillDef[] = [
@@ -169,8 +173,10 @@ export const BUILTIN_SKILLS: BuiltinSkillDef[] = [
   },
   {
     name: "video",
-    description: "当用户输入 /video，或要求剪切、拼接、加字幕、压缩、转码、裁剪画面、变速、加水印、提取音频、截取封面时使用：路径明确就直接调用 process_video，产物写入 outputs/。音视频引擎随安装包内置，不需要用户安装 ffmpeg。",
+    description: "当用户输入 /video，或要求剪切、拼接、加字幕、压缩、转码、裁剪画面、变速、加水印、提取音频、截取封面时使用：路径明确就直接调用 process_video，产物写入 outputs/。音视频处理需要 ffmpeg，首次启用时技能中心会提示安装。",
     source: "builtin",
+    defaultEnabled: false,
+    requires: ["ffmpeg"],
     instructions: [
       "# 视频处理规范",
       "1. 路径已明确时，第一条工具调用必须是 process_video，不要先调 media_info、也不要先做信息汇报。需要时长、分辨率、编码或确认有无音轨时才用 media_info，拿到信息后必须继续处理。",
@@ -179,13 +185,15 @@ export const BUILTIN_SKILLS: BuiltinSkillDef[] = [
       "4. 加字幕优先让用户提供 SRT/ASS/VTT 路径，用 subtitlePath；只有一句话时用 text，默认压进画面，需要可关闭字幕轨时传 mode=soft。不要声称替用户识别了语音；语音转写仍走 transcribe_recording。",
       "5. 拼接前确认各段都有视频流；分辨率不同会自动统一并补边，音频缺失的片段会补静音。trim 只给 startSec 时可切到结尾，给 durationSec 或 endSec 时按给定范围切。",
       "6. 压缩默认 720p、CRF 27；清晰优先时降低 CRF，体积优先时提高。变速范围 0.25–4，倒放限制 3 分钟以内。",
-      "7. 工具只生成到 outputs/，不覆盖源文件；回复时说明处理前后体积、时长/尺寸与下载路径。内置引擎不可用时如实报错，不要提示 brew install。",
+      "7. 工具只生成到 outputs/，不覆盖源文件；回复时说明处理前后体积、时长/尺寸与下载路径。引擎未安装时如实说明需要在技能中心启用「音视频引擎」，不要提示 brew install，也不要自行下载。",
     ].join("\n"),
   },
   {
     name: "audio",
-    description: "当用户输入 /audio，或要求切割、拼接、混音、调音量、标准化、淡入淡出、变速、转码、降噪音频时使用：路径明确就直接调用 process_audio，产物写入 outputs/。音视频引擎随安装包内置，不需要用户安装 ffmpeg。",
+    description: "当用户输入 /audio，或要求切割、拼接、混音、调音量、标准化、淡入淡出、变速、转码、降噪音频时使用：路径明确就直接调用 process_audio，产物写入 outputs/。音视频处理需要 ffmpeg，首次启用时技能中心会提示安装。",
     source: "builtin",
+    defaultEnabled: false,
+    requires: ["ffmpeg"],
     instructions: [
       "# 音频处理规范",
       "1. 路径已明确时，第一条工具调用必须是 process_audio，不要先调 media_info、也不要先做信息汇报。需要时长、采样率、声道或确认有无音轨时才用 media_info，拿到信息后必须继续处理。",
@@ -193,7 +201,7 @@ export const BUILTIN_SKILLS: BuiltinSkillDef[] = [
       "3. 按需求选择 action：trim 切割、concat 拼接、mix 混音、convert 转码、volume 调音量、normalize 音量标准化、fade 淡入淡出、speed 变速、sample_rate 改采样率、channels 单声道/立体声、compress 压缩码率、denoise 降噪。",
       "4. 从视频里取声音用 process_video 的 extract_audio；只处理已有音频时不要调用 process_video。转码常用 MP3、WAV、M4A、FLAC、OGG。",
       "5. volume 用倍数或 gainDb；normalize 目标 -16 LUFS；fade 至少给 fadeIn 或 fadeOut；speed 范围 0.25–4。",
-      "6. 工具只生成到 outputs/，不覆盖源文件；回复时说明处理前后体积、时长与下载路径。内置引擎不可用时如实报错，不要提示 brew install。",
+      "6. 工具只生成到 outputs/，不覆盖源文件；回复时说明处理前后体积、时长与下载路径。引擎未安装时如实说明需要在技能中心启用「音视频引擎」，不要提示 brew install，也不要自行下载。",
     ].join("\n"),
   },
   {

@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { dataDir } from "../config/paths";
 
 export type DesktopMode = "chat" | "local";
 export type ConfirmPolicy = "allow-all" | "on-demand" | "always-ask";
@@ -14,8 +14,7 @@ export interface DesktopSettings {
   updatedAt: string;
 }
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const FILE = join(__dirname, "..", "..", "data", "desktop-settings.json");
+const FILE = join(dataDir(), "desktop-settings.json");
 
 const DEFAULTS: DesktopSettings = {
   mode: "local",

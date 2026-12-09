@@ -13,7 +13,6 @@ import {
 } from "docx";
 import ExcelJS from "exceljs";
 import { PDFDocument } from "pdf-lib";
-import { createRequire } from "node:module";
 import { displayPath } from "../../config/paths";
 import type { AgentTool } from "./types";
 import {
@@ -26,44 +25,37 @@ import {
   writeWorkspaceBuffer,
 } from "./shared/workspaceFiles";
 
-const requireFromHere = createRequire(import.meta.url);
-const pdfParseFallback = requireFromHere("pdf-parse/lib/pdf-parse.js") as (
-  buffer: Buffer,
-  options?: Record<string, unknown>
-) => Promise<{ numpages: number; text: string; info?: unknown }>;
-
+/**
+ * PDF 文字抽取只走 pdfjs-dist 一条链路。
+ * 早先还挂着 pdf-parse 作为兜底，但它自带一整份 legacy pdf.js（14MB），
+ * 只为「主链路抛异常」这一种情况存在，安装包体积上很不划算，已移除。
+ */
 async function extractPdfText(buffer: Buffer): Promise<{ pages: number; text: string }> {
-  try {
-    const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
-    const doc = await pdfjs.getDocument({
-      data: new Uint8Array(buffer),
-      useSystemFonts: true,
-      disableFontFace: true,
-      useWorkerFetch: false,
-    }).promise;
-    let text = "";
-    for (let index = 1; index <= doc.numPages; index++) {
-      const page = await doc.getPage(index);
-      const content = await page.getTextContent();
-      const pageText = content.items
-        .map((item: any) => {
-          if (typeof item.str !== "string") return "";
-          return item.str + (item.hasEOL ? "\n" : "");
-        })
-        .join("");
-      text += `${pageText.trim()}\n\n`;
-      page.cleanup();
-    }
-    return { pages: doc.numPages, text: text.trim() };
-  } catch (err) {
-    const parsed = await pdfParseFallback(buffer);
-    if (!parsed.text?.trim()) {
-      throw new Error(
-        `无法提取文字，可能是扫描版 PDF；请在系统或在线 OCR 后再试。${err instanceof Error ? `（${err.message}）` : ""}`
-      );
-    }
-    return { pages: parsed.numpages, text: parsed.text.trim() };
+  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const doc = await pdfjs.getDocument({
+    data: new Uint8Array(buffer),
+    useSystemFonts: true,
+    disableFontFace: true,
+    useWorkerFetch: false,
+  }).promise;
+  let text = "";
+  for (let index = 1; index <= doc.numPages; index++) {
+    const page = await doc.getPage(index);
+    const content = await page.getTextContent();
+    const pageText = content.items
+      .map((item: any) => {
+        if (typeof item.str !== "string") return "";
+        return item.str + (item.hasEOL ? "\n" : "");
+      })
+      .join("");
+    text += `${pageText.trim()}\n\n`;
+    page.cleanup();
   }
+  const result = text.trim();
+  if (!result) {
+    throw new Error("无法提取文字，可能是扫描版 PDF；请在系统或在线 OCR 后再试。");
+  }
+  return { pages: doc.numPages, text: result };
 }
 
 const THEME = {

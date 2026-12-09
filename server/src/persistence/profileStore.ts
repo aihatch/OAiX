@@ -2,8 +2,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { homedir, userInfo } from "node:os";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
-import { workspaceRoot } from "../config/paths";
+import { dataDir, workspaceRoot } from "../config/paths";
 
 export interface UserProfile {
   /** 界面显示名；没设置时回落为系统账户名 */
@@ -27,8 +26,7 @@ interface ProfileFile {
   updatedAt?: string;
 }
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const FILE = join(__dirname, "..", "..", "data", "profile.json");
+const FILE = join(dataDir(), "profile.json");
 const MAX_AVATAR_CHARS = 700_000;
 
 function read(): ProfileFile {

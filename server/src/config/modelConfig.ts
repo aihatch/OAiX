@@ -1,6 +1,6 @@
 import { config as loadEnv } from "dotenv";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
+import { serverRoot } from "./paths";
 import {
   getActiveProvider,
   getProviderRegistry,
@@ -9,8 +9,7 @@ import {
   type ProviderConfig,
 } from "../persistence/providerStore";
 
-const serverRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-loadEnv({ path: resolve(serverRoot, ".env"), quiet: true });
+loadEnv({ path: resolve(serverRoot(), ".env"), quiet: true });
 
 export interface ModelConfig {
   baseURL: string;

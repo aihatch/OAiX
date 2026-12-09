@@ -1,10 +1,9 @@
 import { createHash, createHmac, randomUUID } from "node:crypto";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join, resolve } from "node:path";
 import { getDesktopSettings, type ConfirmPolicy, type DesktopMode } from "../persistence/desktopStore";
-import { workspaceRoot } from "../config/paths";
+import { dataDir, workspaceRoot } from "../config/paths";
 
 export type Risk = "R0" | "R1" | "R2" | "R3" | "R4";
 export type PermissionVerdict = "auto" | "ask" | "deny";
@@ -44,8 +43,7 @@ export interface DesktopGrant {
   hmac: string;
 }
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const DATA_DIR = join(__dirname, "..", "..", "data");
+const DATA_DIR = dataDir();
 const ALLOW_FILE = join(DATA_DIR, "permission-allowlist.json");
 const AUDIT_FILE = join(DATA_DIR, "permission-audit.jsonl");
 

@@ -7,12 +7,13 @@ import type { AgentTool } from "./types";
 import { downloadUrl, workspaceFilePath } from "./shared/workspaceFiles";
 import { assertNotSameSource, assertWritableTarget, uniqueMediaOutput, withExtension } from "./shared/mediaOutput";
 import { mediaKind, mediaRuntime, probeMedia, formatBytes, formatDuration } from "./shared/mediaShared";
+import { isSkillEnabled } from "../../persistence/skillStore";
 import { processVideo } from "./shared/mediaVideo";
 import { processAudio } from "./shared/mediaAudio";
 
 const runFile = promisify(execFile);
 
-/** 图片仍走 macOS 自带 sips；音视频统一走随包内置的 ffmpeg/ffprobe。 */
+/** 图片仍走 macOS 自带 sips；音视频走按需安装的 ffmpeg/ffprobe。 */
 const IMAGE_EXTENSIONS = new Set([".png", ".jpg", ".jpeg", ".heic", ".tif", ".tiff", ".bmp", ".gif"]);
 
 function text(value: unknown, fallback = ""): string {
@@ -26,6 +27,18 @@ function firstText(input: Record<string, unknown>, keys: string[], fallback = ""
     if (value) return value;
   }
   return fallback;
+}
+
+
+/** 技能被停用时直接拒绝执行，避免模型绕过技能开关调用工具。 */
+function skillDisabled(skill: "video" | "audio"): { error: string; code: string; hint: string } | null {
+  if (isSkillEnabled(skill)) return null;
+  const title = skill === "video" ? "视频处理" : "音频处理";
+  return {
+    error: `「${title}」技能当前是关闭状态`,
+    code: "skill_disabled",
+    hint: `请在技能中心的「${title}」卡片上启用该技能。音视频处理还需要音视频引擎（ffmpeg），首次启用时会提示安装；不要自行下载或让用户敲命令。`,
+  };
 }
 
 function mediaPath(input: Record<string, unknown>): string {
@@ -336,7 +349,7 @@ export const mediaTools: AgentTool[] = [
   {
     name: "process_video",
     description:
-      "用随包内置的 ffmpeg 处理工作区视频（用户无需安装 ffmpeg）：trim 剪切、concat 拼接多段、subtitles 添加字幕（burn 压制或 soft 软字幕）、extract_subtitles 提取内嵌字幕、compress 压缩、convert 转码、resize 缩放、crop 裁切、rotate 旋转、flip 翻转、speed 变速、reverse 倒放、remove_audio 去音轨、replace_audio 换音轨、mix_audio 混音、overlay_image 加图片水印、gif 转 GIF、thumbnail 截封面、extract_audio 提取音频。产物写入 outputs/，绝不覆盖源文件。用户说 /video、剪一段、拼接视频、加字幕、加水印、压缩视频、提取音频、截封面时使用。",
+      "用 ffmpeg 处理工作区视频（引擎未安装时引导到技能中心安装）：trim 剪切、concat 拼接多段、subtitles 添加字幕（burn 压制或 soft 软字幕）、extract_subtitles 提取内嵌字幕、compress 压缩、convert 转码、resize 缩放、crop 裁切、rotate 旋转、flip 翻转、speed 变速、reverse 倒放、remove_audio 去音轨、replace_audio 换音轨、mix_audio 混音、overlay_image 加图片水印、gif 转 GIF、thumbnail 截封面、extract_audio 提取音频。产物写入 outputs/，绝不覆盖源文件。用户说 /video、剪一段、拼接视频、加字幕、加水印、压缩视频、提取音频、截封面时使用。",
     risk: "R1",
     permissionTool: "fs.write",
     permissionTitle: "处理视频",
@@ -390,6 +403,8 @@ export const mediaTools: AgentTool[] = [
       required: ["action"],
     },
     run: async (input) => {
+      const blocked = skillDisabled("video");
+      if (blocked) return blocked;
       try {
         return await processVideo(input);
       } catch (err) {
@@ -401,7 +416,7 @@ export const mediaTools: AgentTool[] = [
   {
     name: "process_audio",
     description:
-      "用随包内置的 ffmpeg 处理工作区音频（用户无需安装 ffmpeg）：trim 切割、concat 拼接多段、mix 混合多轨、convert 转码、volume 调音量、normalize 音量标准化、fade 淡入淡出、speed 变速、sample_rate 改采样率、channels 单声道/立体声、compress 压缩码率、denoise 降噪。产物写入 outputs/，绝不覆盖源文件。用户说 /audio、拼接录音、剪一段音频、混音、调音量、转 MP3 时使用；视频画面操作不要用本工具。",
+      "用 ffmpeg 处理工作区音频（引擎未安装时引导到技能中心安装）：trim 切割、concat 拼接多段、mix 混合多轨、convert 转码、volume 调音量、normalize 音量标准化、fade 淡入淡出、speed 变速、sample_rate 改采样率、channels 单声道/立体声、compress 压缩码率、denoise 降噪。产物写入 outputs/，绝不覆盖源文件。用户说 /audio、拼接录音、剪一段音频、混音、调音量、转 MP3 时使用；视频画面操作不要用本工具。",
     risk: "R1",
     permissionTool: "fs.write",
     permissionTitle: "处理音频",
@@ -438,6 +453,8 @@ export const mediaTools: AgentTool[] = [
       required: ["action"],
     },
     run: async (input) => {
+      const blocked = skillDisabled("audio");
+      if (blocked) return blocked;
       try {
         return await processAudio(input);
       } catch (err) {

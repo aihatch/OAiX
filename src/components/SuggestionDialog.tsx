@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { isImeNativeEvent } from "../lib/ime";
 import Icon, { type IconName } from "./icons";
 import type { HomeSuggestion } from "../config/homeSuggestions";
 import { SUGGESTION_ICONS } from "../config/homeSuggestions";
@@ -60,7 +61,7 @@ export default function SuggestionDialog({ open, mode, initial, onSubmit, onCanc
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") onCancel();
-      if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+      if (event.key === "Enter" && (event.metaKey || event.ctrlKey) && !isImeNativeEvent(event)) {
         event.preventDefault();
         if (valid) {
           onSubmit({ title: title.trim(), desc: desc.trim(), prompt: prompt.trim(), icon });

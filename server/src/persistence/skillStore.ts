@@ -1,16 +1,16 @@
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { BUILTIN_SKILLS } from "../skills/builtin";
 import { listLocalSkills, type LocalSkillDef } from "../skills/local";
+import { dataDir } from "../config/paths";
+import { mediaStatus } from "../media/installer";
 
 /**
  * 技能启用状态持久化。
  * 内置技能定义在 skills/builtin.ts；本地技能从 data/skills/<name>/SKILL.md 读取。
  */
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const SKILL_FILE = join(__dirname, "..", "..", "data", "skills.json");
+const SKILL_FILE = join(dataDir(), "skills.json");
 
 interface SkillStoreFile {
   enabled: Record<string, boolean>;
@@ -28,6 +28,16 @@ function readFile(): SkillStoreFile {
 
 let cache: SkillStoreFile = readFile();
 
+export interface SkillDependencyView {
+  id: "ffmpeg";
+  title: string;
+  satisfied: boolean;
+  /** 已就绪时的来源说明，例如「系统已有的 ffmpeg」 */
+  detail: string;
+  downloadBytes: number;
+  installBytes: number;
+}
+
 export interface SkillView {
   name: string;
   title: string;
@@ -36,6 +46,9 @@ export interface SkillView {
   enabled: boolean;
   version: string;
   removable: boolean;
+  /** 未在 skills.json 里登记过时的初始状态 */
+  defaultEnabled: boolean;
+  dependencies: SkillDependencyView[];
 }
 
 export interface SkillDefinition {
@@ -45,6 +58,8 @@ export interface SkillDefinition {
   instructions: string;
   source: "builtin" | "local";
   version?: string;
+  defaultEnabled?: boolean;
+  requires?: Array<"ffmpeg">;
 }
 
 const BUILTIN_TITLES: Record<string, string> = {
@@ -74,6 +89,8 @@ function builtinDefinitions(): SkillDefinition[] {
     description: skill.description,
     instructions: skill.instructions,
     source: "builtin",
+    defaultEnabled: skill.defaultEnabled !== false,
+    requires: skill.requires,
   }));
 }
 
@@ -82,19 +99,39 @@ function definitions(): SkillDefinition[] {
   return [...builtinDefinitions(), ...locals.map((skill) => ({ ...skill }))];
 }
 
+/** 依赖状态：目前只有 ffmpeg，按需探测一次，避免每个技能都跑一遍进程 */
+function dependencyViews(def: SkillDefinition): SkillDependencyView[] {
+  if (!def.requires?.length) return [];
+  const media = mediaStatus();
+  return def.requires.map((id) => ({
+    id,
+    title: "音视频引擎（ffmpeg）",
+    satisfied: media.installed,
+    detail: media.installed ? media.versionLabel ?? "已就绪" : "未安装",
+    downloadBytes: media.pack?.downloadBytes ?? 0,
+    installBytes: media.pack?.installBytes ?? 0,
+  }));
+}
+
+function isEnabledByDefault(def: SkillDefinition): boolean {
+  return def.defaultEnabled !== false;
+}
+
 function viewOf(def: SkillDefinition): SkillView {
   return {
     name: def.name,
     title: def.title || def.name,
     description: def.description,
     source: def.source,
-    enabled: cache.enabled[def.name] !== false,
+    enabled: cache.enabled[def.name] ?? isEnabledByDefault(def),
     version: def.version ?? "1.0",
     removable: def.source === "local",
+    defaultEnabled: isEnabledByDefault(def),
+    dependencies: dependencyViews(def),
   };
 }
 
-/** 内置技能默认启用；未在文件中登记的视为启用 */
+/** 未在 skills.json 里登记时按各技能的 defaultEnabled 决定，音视频类默认关闭 */
 export function listSkills(): SkillView[] {
   return definitions().map(viewOf);
 }
@@ -109,7 +146,14 @@ export function setEnabled(name: string, enabled: boolean): SkillView | null {
 
 /** 供 Agent 解析：当前启用的技能定义（含本地导入的 SKILL.md） */
 export function enabledSkillDefinitions(): SkillDefinition[] {
-  return definitions().filter((skill) => cache.enabled[skill.name] !== false);
+  return definitions().filter((skill) => cache.enabled[skill.name] ?? isEnabledByDefault(skill));
+}
+
+/** 判断单个技能是否启用；媒体工具据此决定要不要真正执行 */
+export function isSkillEnabled(name: string): boolean {
+  const def = definitions().find((skill) => skill.name === name);
+  if (!def) return false;
+  return cache.enabled[def.name] ?? isEnabledByDefault(def);
 }
 
 function persist(): void {

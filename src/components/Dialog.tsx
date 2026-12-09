@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { isImeNativeEvent, useImeGuard } from "../lib/ime";
 import Icon from "./icons";
 
 interface ConfirmDialogProps {
@@ -28,7 +29,7 @@ export function ConfirmDialog({
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") onCancel();
-      if (event.key === "Enter" && !busy) onConfirm();
+      if (event.key === "Enter" && !busy && !isImeNativeEvent(event)) onConfirm();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -194,6 +195,7 @@ export function PromptDialog({
 }: PromptDialogProps) {
   const [value, setValue] = useState(initialValue);
   const inputRef = useRef<HTMLInputElement>(null);
+  const { compositionHandlers, isImeKey } = useImeGuard();
 
   useEffect(() => {
     if (!open) return;
@@ -244,8 +246,10 @@ export function PromptDialog({
           placeholder={placeholder}
           onChange={(event) => setValue(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === "Enter") submit();
+            if (event.key !== "Enter" || isImeKey(event)) return;
+            submit();
           }}
+          {...compositionHandlers}
         />
         <div className="oaix-dialog-actions">
           <button type="button" className="oaix-settings-btn" onClick={onCancel} disabled={busy}>

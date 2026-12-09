@@ -1,14 +1,16 @@
 import { existsSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { homedir } from "node:os";
+import { mediaStatus, mediaToolHint } from "../../../media/installer";
 
 /**
- * 音视频能力全部走随包内置的 ffmpeg/ffprobe。查找顺序：
+ * 音视频能力走「按需安装」的 ffmpeg/ffprobe。查找顺序：
  * 1. 显式环境变量（调试或企业内替换）
- * 2. 应用运行时目录 `bin/`（安装包首次启动时由 resources/runtime 复制过来）
- * 3. 系统常见路径（开发机兜底，发布包不依赖）
+ * 2. 应用内安装目录 data/tools/media/<platform>-<arch>（技能中心下载）
+ * 3. 旧版本随包内置的 runtime/bin（升级上来的安装目录里可能还留着，直接复用）
+ * 4. 系统常见路径（brew / Program Files / /usr/bin）
  */
-function runtimeRoots(): string[] {
+function legacyRuntimeRoots(): string[] {
   const roots: string[] = [];
   const explicit = process.env.OAiX_RUNTIME_ROOT?.trim();
   if (explicit) roots.push(explicit);
@@ -27,7 +29,7 @@ function runtimeRoots(): string[] {
 export interface MediaBinPaths {
   ffmpeg: string;
   ffprobe: string;
-  source: "env" | "bundled" | "system" | "missing";
+  source: "env" | "app" | "legacy" | "system" | "missing";
 }
 
 let cached: MediaBinPaths | null = null;
@@ -45,37 +47,20 @@ function firstExecutable(candidates: string[]): string | null {
 
 export function resolveMediaBin(): MediaBinPaths {
   if (cached) return cached;
-  const ffmpegEnv = process.env.FFMPEG_BIN?.trim();
-  const ffprobeEnv = process.env.FFPROBE_BIN?.trim();
-  if (ffmpegEnv && ffprobeEnv && existsSync(ffmpegEnv) && existsSync(ffprobeEnv)) {
-    cached = { ffmpeg: ffmpegEnv, ffprobe: ffprobeEnv, source: "env" };
+
+  const status = mediaStatus();
+  if (status.installed && status.paths) {
+    const source = status.source === "env" ? "env" : status.source === "app" ? "app" : "system";
+    cached = { ffmpeg: status.paths.ffmpeg, ffprobe: status.paths.ffprobe, source };
     return cached;
   }
 
+  // 旧安装目录里可能还留着随包内置的引擎，避免用户升级后能力突然消失。
   const exe = process.platform === "win32" ? ".exe" : "";
-  const bundledFfmpeg = firstExecutable(runtimeRoots().map((root) => join(root, "bin", `ffmpeg${exe}`)));
-  const bundledFfprobe = firstExecutable(runtimeRoots().map((root) => join(root, "bin", `ffprobe${exe}`)));
-  if (bundledFfmpeg && bundledFfprobe) {
-    cached = { ffmpeg: bundledFfmpeg, ffprobe: bundledFfprobe, source: "bundled" };
-    return cached;
-  }
-
-  const systemFfmpeg =
-    firstExecutable([
-      "/opt/homebrew/bin/ffmpeg",
-      "/usr/local/bin/ffmpeg",
-      "/usr/bin/ffmpeg",
-      "C:\\Program Files\\ffmpeg\\bin\\ffmpeg.exe",
-    ]) ?? (ffmpegEnv && existsSync(ffmpegEnv) ? ffmpegEnv : null);
-  const systemFfprobe =
-    firstExecutable([
-      "/opt/homebrew/bin/ffprobe",
-      "/usr/local/bin/ffprobe",
-      "/usr/bin/ffprobe",
-      "C:\\Program Files\\ffmpeg\\bin\\ffprobe.exe",
-    ]) ?? (ffprobeEnv && existsSync(ffprobeEnv) ? ffprobeEnv : null);
-  if (systemFfmpeg && systemFfprobe) {
-    cached = { ffmpeg: systemFfmpeg, ffprobe: systemFfprobe, source: "system" };
+  const legacyFfmpeg = firstExecutable(legacyRuntimeRoots().map((root) => join(root, "bin", `ffmpeg${exe}`)));
+  const legacyFfprobe = firstExecutable(legacyRuntimeRoots().map((root) => join(root, "bin", `ffprobe${exe}`)));
+  if (legacyFfmpeg && legacyFfprobe) {
+    cached = { ffmpeg: legacyFfmpeg, ffprobe: legacyFfprobe, source: "legacy" };
     return cached;
   }
 
@@ -83,10 +68,12 @@ export function resolveMediaBin(): MediaBinPaths {
   return cached;
 }
 
+/** 安装完成后让下一次调用重新探测 */
+export function resetMediaBinCache(): void {
+  cached = null;
+}
+
+/** 统一给媒体工具用的缺失提示：引导到技能中心安装，不教用户敲命令。 */
 export function mediaBinError(): { error: string; code: string; hint: string } {
-  return {
-    error: "内置音视频引擎不可用",
-    code: "media_engine_missing",
-    hint: "当前安装包缺少内置 ffmpeg。请重新安装最新版 OAiX；开发环境可执行 npm run fetch:media 后重启服务。",
-  };
+  return mediaToolHint();
 }

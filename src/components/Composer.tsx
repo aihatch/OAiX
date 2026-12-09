@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { useImeGuard } from "../lib/ime";
 import { useRuntimeBridge } from "../runtime/bridge";
 import { fetchRemoteConfig } from "../config/modelConfig";
 import { transcribeSpeechLocally } from "../config/speech";
@@ -69,6 +70,7 @@ export default function Composer({ onOpenSettings }: ComposerProps) {
   const isCancelling = store((s) => s.isCancelling);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const { compositionHandlers, isImeKey } = useImeGuard();
   const [skillsOpen, setSkillsOpen] = useState(false);
   const [toast, setToast] = useState("");
   const [modelName, setModelName] = useState("本地模型");
@@ -386,7 +388,10 @@ export default function Composer({ onOpenSettings }: ComposerProps) {
   };
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+    if (event.key === "Enter") {
+      // 输入法合成中（含刚确认上屏的那一下）回车只用于选词，不发送。
+      if (isImeKey(event)) return;
+      if (event.shiftKey) return;
       event.preventDefault();
       if (skillsOpen) return;
       submit();
@@ -522,6 +527,7 @@ export default function Composer({ onOpenSettings }: ComposerProps) {
             setSkillsOpen(slashQuery);
           }}
           onKeyDown={onKeyDown}
+          {...compositionHandlers}
         />
 
         <div className="oaix-composer-tools">

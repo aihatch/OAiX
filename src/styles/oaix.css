@@ -6761,3 +6761,41 @@ html[data-theme="dark"] ::selection {
   font-size: 10.5px;
   text-align: right;
 }
+
+/* 技能中心：音视频引擎依赖与安装进度 */
+.oaix-engine-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 19px;
+  padding: 0 7px;
+  border-radius: 6px;
+  background: var(--oaix-warn-soft, rgba(196, 124, 32, 0.12));
+  color: var(--oaix-warn, #a46a17);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.oaix-engine-progress {
+  margin-top: 14px;
+}
+
+.oaix-engine-progress p {
+  margin: 7px 0 0;
+  color: var(--oaix-muted);
+  font-size: 11.5px;
+}
+
+.oaix-engine-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--oaix-line-2, rgba(22, 33, 31, 0.1));
+  overflow: hidden;
+}
+
+.oaix-engine-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--oaix-teal, #1f8f70);
+  transition: width 0.25s ease;
+}

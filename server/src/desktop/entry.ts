@@ -5,7 +5,8 @@ import { startAutomationScheduler } from "../automation/scheduler";
 
 /**
  * 桌面 sidecar 入口。
- * 由 Tauri 以 `node --import tsx src/desktop/entry.ts` 启动：
+ * 由 Tauri 启动：安装包里执行构建期打好的 `dist/entry.mjs`，源码运行时走 tsx。
+ * 启动参数：
  *  - 监听 127.0.0.1 随机端口（不对外暴露）
  *  - 将端口通过 stdout 的 OAiX_AGENT_READY 行回传给 Rust
  *  - 通过回环 WebSocket 向 Rust 网关报到，后续能力调用复用该连接

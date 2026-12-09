@@ -1,7 +1,7 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
-import { fileURLToPath } from "node:url";
 import { BUILTIN_SKILLS } from "./builtin";
+import { dataDir } from "../config/paths";
 
 /**
  * 本地技能目录：用户从文件夹导入的 SKILL.md。
@@ -9,8 +9,7 @@ import { BUILTIN_SKILLS } from "./builtin";
  * 后端只读取技能说明并并入系统提示；不自动执行技能目录里的脚本。
  */
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-export const LOCAL_SKILLS_DIR = join(__dirname, "..", "..", "data", "skills");
+export const LOCAL_SKILLS_DIR = join(dataDir(), "skills");
 
 export interface LocalSkillDef {
   name: string;

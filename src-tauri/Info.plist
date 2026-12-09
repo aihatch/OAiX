@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>OAiX 使用麦克风录制你的语音指令，并在本机转写为文字；录音不会上传。</string>
+  <key>NSSpeechRecognitionUsageDescription</key>
+  <string>OAiX 使用系统语音识别在本机把录音转成文字，音频不会上传。</string>
+  <key>NSScreenCaptureUsageDescription</key>
+  <string>OAiX 使用系统录屏能力记录你主动发起的操作演示。</string>
+  <key>NSDesktopFolderUsageDescription</key>
+  <string>OAiX 需要读取桌面上的项目文件来启动本地引擎与工作区。</string>
+  <key>NSDocumentsFolderUsageDescription</key>
+  <string>OAiX 需要在文档目录中读取和保存你的工作区文件。</string>
+  <key>NSDownloadsFolderUsageDescription</key>
+  <string>OAiX 需要读取你下载到本机的文件以在处理任务时使用。</string>
+</dict>
+</plist>

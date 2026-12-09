@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join, resolve } from "node:path";
 import { randomUUID } from "node:crypto";
+import { dataDir } from "../config/paths";
 
 export type ProviderProtocol = "openai" | "anthropic";
 
@@ -27,8 +27,7 @@ export interface ProviderRegistry {
   activeId: string;
 }
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const DATA_DIR = join(__dirname, "..", "..", "data");
+const DATA_DIR = dataDir();
 const PROVIDERS_FILE = join(DATA_DIR, "model-providers.json");
 const LEGACY_FILE = join(DATA_DIR, "model-config.json");
 

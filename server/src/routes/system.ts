@@ -2,18 +2,17 @@ import { Hono } from "hono";
 import { existsSync, readFileSync } from "node:fs";
 import { lstat, readdir, rm } from "node:fs/promises";
 import { arch, homedir, platform, tmpdir } from "node:os";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join, resolve } from "node:path";
 import { assertNetworkAllowed } from "../desktop/network";
+import { dataDir, serverRoot } from "../config/paths";
 
 /**
  * 应用级系统能力：版本检查、更新提示、OAiX 自有缓存清理。
  * 这些接口只操作 OAiX 自己的目录，不触碰用户工作区或系统缓存。
  */
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const ROOT = join(__dirname, "..", "..", "..");
-const DATA_DIR = join(__dirname, "..", "..", "data");
+const ROOT = serverRoot();
+const DATA_DIR = dataDir();
 
 function readVersion(): string {
   try {

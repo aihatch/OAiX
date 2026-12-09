@@ -1,17 +1,6 @@
 {
   "direct": [
-    "@hono/node-server",
-    "@langchain/langgraph",
-    "@langchain/langgraph-checkpoint-sqlite",
-    "@modelcontextprotocol/sdk",
-    "docx",
-    "dotenv",
-    "exceljs",
-    "hono",
-    "pdf-lib",
-    "pdf-parse",
     "pdfjs-dist",
-    "pptxgenjs",
-    "tsx"
+    "better-sqlite3"
   ]
 }

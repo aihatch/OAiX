@@ -7,19 +7,18 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { accessSync, constants, mkdirSync, readdirSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { delimiter, dirname, isAbsolute, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { listServers, updateServer, type McpServerConfig } from "../../persistence/mcpStore";
 import { assertNetworkAllowed } from "../../desktop/network";
 import type { AgentTool } from "./types";
 import type { Risk } from "../../desktop/permission";
+import { dataDir } from "../../config/paths";
 
 /**
  * MCP 服务自报的 readOnlyHint 不可信，不能据此降低风险；
  * 只在工具名命中写入/执行/操作类关键词时升到 R3，其余保持 R2。
  */
 const MCP_MUTATING_TOOL = /(delete|remove|write|edit|update|create|execute|exec|run|shell|command|kill|terminate|publish|send|upload|drop|reset|truncate|format|install|uninstall|move|copy|rename|click|type|press|navigate|evaluate|close|open|submit)/i;
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const DATA_DIR = join(__dirname, "..", "..", "..", "data");
+const DATA_DIR = dataDir();
 
 export function classifyMcpRisk(toolName: string): Risk {
   return MCP_MUTATING_TOOL.test(toolName) ? "R3" : "R2";

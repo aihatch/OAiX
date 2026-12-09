@@ -1,0 +1,29 @@
+[package]
+name = "oaix"
+version = "0.1.0"
+description = "OAiX Desktop"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "net", "sync", "time", "macros", "io-util", "process"] }
+tokio-tungstenite = "0.24"
+futures-util = "0.3"
+uuid = { version = "1", features = ["v4"] }
+hmac = "0.12"
+sha2 = "0.10"
+hex = "0.4"
+
+[profile.release]
+# 安装包体积与冷启动优先：去掉符号表、跨 crate 内联、失败直接 abort。
+strip = true
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+opt-level = "s"

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { useImeGuard } from "../lib/ime";
 import Icon from "./icons";
 import { ConfirmDialog, PromptDialog } from "./Dialog";
 import {
@@ -52,6 +53,7 @@ function formatBackupAt(iso: string): string {
 }
 
 export function FilesPage() {
+  const { compositionHandlers, isImeKey } = useImeGuard();
   const [listing, setListing] = useState<WorkspaceListing | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -349,9 +351,11 @@ export function FilesPage() {
               placeholder="文件夹名称"
               onChange={(event) => setFolderName(event.target.value)}
               onKeyDown={(event) => {
+                if (isImeKey(event)) return;
                 if (event.key === "Enter") void handleCreateFolder();
                 if (event.key === "Escape") setCreating(false);
               }}
+              {...compositionHandlers}
             />
             <button
               type="button"

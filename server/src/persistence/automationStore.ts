@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { randomUUID } from "node:crypto";
+import { dataDir } from "../config/paths";
 
 /**
  * 自动化任务持久化与时间计算。
@@ -66,8 +66,7 @@ interface AutomationFile {
   tasks: AutomationTask[];
 }
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const FILE = join(__dirname, "..", "..", "data", "automations.json");
+const FILE = join(dataDir(), "automations.json");
 
 function read(): AutomationFile {
   try {
